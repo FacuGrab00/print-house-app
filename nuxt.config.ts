@@ -18,6 +18,11 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // El panel no se indexa ni aparece en el sitemap
+  routeRules: {
+    '/admin/**': { robots: false },
+  },
+
   site: {
     // TODO: reemplazar por el dominio real
     url: 'https://example.com',
