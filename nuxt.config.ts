@@ -8,6 +8,7 @@ export default defineNuxtConfig({
     '@nuxt/icon',
     '@nuxtjs/seo',
     '@nuxt/eslint',
+    'nuxt-auth-utils',
   ],
 
   app: {
@@ -21,6 +22,21 @@ export default defineNuxtConfig({
   // El panel no se indexa ni aparece en el sitemap
   routeRules: {
     '/admin/**': { robots: false },
+  },
+
+  runtimeConfig: {
+    // Se completa con NUXT_DATABASE_URL
+    databaseUrl: '',
+    session: {
+      maxAge: 60 * 60 * 24 * 7, // 1 semana
+    },
+    // Se completan con NUXT_OAUTH_GOOGLE_CLIENT_ID y NUXT_OAUTH_GOOGLE_CLIENT_SECRET
+    oauth: {
+      google: {
+        clientId: '',
+        clientSecret: '',
+      },
+    },
   },
 
   site: {

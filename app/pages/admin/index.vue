@@ -4,6 +4,8 @@ import { getCustomer, orders, orderStatuses, TODAY } from '~/data/admin'
 definePageMeta({ layout: 'admin', title: 'Resumen' })
 useSeoMeta({ title: 'Resumen · Panel' })
 
+const { user } = useUserSession()
+
 const activeOrders = orders.filter(order => order.status !== 'entregado')
 const upcoming = [...activeOrders].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5)
 const recent = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
@@ -24,7 +26,7 @@ const stats = [
         {{ formatDate(TODAY, true) }}
       </p>
       <h2 class="mt-1 text-2xl font-semibold">
-        ¡Hola! 👋 Esto es lo que pasa hoy
+        ¡Hola{{ user ? `, ${user.nombre.split(' ')[0]}` : '' }}! 👋 Esto es lo que pasa hoy
       </h2>
     </div>
 

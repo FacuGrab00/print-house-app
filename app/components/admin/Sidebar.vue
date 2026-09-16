@@ -4,6 +4,14 @@ import { orders } from '~/data/admin'
 defineEmits<{ navigate: [] }>()
 
 const route = useRoute()
+const { user, clear } = useUserSession()
+
+const etiquetasRol = { admin: 'Administrador', equipo: 'Equipo' }
+
+async function logout() {
+  await clear()
+  await navigateTo('/admin/login')
+}
 const newOrders = orders.filter(order => order.status === 'nuevo').length
 
 const links = [
@@ -59,18 +67,31 @@ function isActive(to: string) {
         Ver sitio
       </NuxtLink>
       <div class="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-        <AdminAvatar name="Print House" class="bg-ph-yellow text-ph-ink" />
+        <img
+          v-if="user?.avatarUrl"
+          :src="user.avatarUrl"
+          :alt="user.nombre"
+          referrerpolicy="no-referrer"
+          class="size-9 shrink-0 rounded-full object-cover"
+        >
+        <AdminAvatar v-else :name="user?.nombre ?? 'Usuario'" class="bg-ph-yellow text-ph-ink" />
         <div class="min-w-0 text-sm">
           <p class="truncate font-medium">
-            PrintHouse
+            {{ user?.nombre }}
           </p>
           <p class="truncate text-xs text-neutral-400">
-            Administrador
+            {{ user ? etiquetasRol[user.rol] : '' }}
           </p>
         </div>
-        <NuxtLink to="/admin/login" class="ml-auto text-neutral-400 hover:text-white" aria-label="Cerrar sesión">
+        <button
+          type="button"
+          class="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:bg-white/10 hover:text-white"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          @click="logout"
+        >
           <Icon name="lucide:log-out" />
-        </NuxtLink>
+        </button>
       </div>
     </div>
   </aside>
