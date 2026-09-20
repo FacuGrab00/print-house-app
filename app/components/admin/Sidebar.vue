@@ -4,7 +4,8 @@ import { orders } from '~/data/admin'
 defineEmits<{ navigate: [] }>()
 
 const route = useRoute()
-const { user, clear } = useUserSession()
+const { clear } = useUserSession()
+const user = useUsuarioPanel()
 
 const etiquetasRol = { admin: 'Administrador', equipo: 'Equipo' }
 

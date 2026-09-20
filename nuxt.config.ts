@@ -37,6 +37,12 @@ export default defineNuxtConfig({
         clientSecret: '',
       },
     },
+
+    public: {
+      // Prototipo: el panel se navega sin login y con datos de ejemplo, para mostrarlo.
+      // Apagar con NUXT_PUBLIC_MODO_PROTOTIPO=false cuando el panel use datos reales.
+      modoPrototipo: true,
+    },
   },
 
   site: {

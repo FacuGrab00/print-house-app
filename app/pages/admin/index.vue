@@ -4,7 +4,7 @@ import { getCustomer, orders, orderStatuses, TODAY } from '~/data/admin'
 definePageMeta({ layout: 'admin', title: 'Resumen' })
 useSeoMeta({ title: 'Resumen · Panel' })
 
-const { user } = useUserSession()
+const user = useUsuarioPanel()
 
 const activeOrders = orders.filter(order => order.status !== 'entregado')
 const upcoming = [...activeOrders].sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 5)

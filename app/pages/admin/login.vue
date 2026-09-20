@@ -18,12 +18,19 @@ const form = reactive({ email: '', password: '' })
 const pending = ref(false)
 const errorMessage = ref(googleErrors[String(route.query.error)] ?? '')
 
+// Prototipo: cualquier botón entra al panel, sin validar ni pedir datos
+const { modoPrototipo } = useRuntimeConfig().public
+
 const googleLoginUrl = computed(() => {
   const redirect = safeAdminRedirect(route.query.redirect)
   return `/auth/google?redirect=${encodeURIComponent(redirect)}`
 })
 
 async function login() {
+  if (modoPrototipo) {
+    return navigateTo(safeAdminRedirect(route.query.redirect))
+  }
+
   pending.value = true
   errorMessage.value = ''
   try {
@@ -67,7 +74,7 @@ async function login() {
         </p>
 
         <a
-          :href="googleLoginUrl"
+          :href="modoPrototipo ? '/admin' : googleLoginUrl"
           class="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white text-sm font-medium ring-1 ring-black/10 transition hover:ring-black/30"
         >
           <svg viewBox="0 0 48 48" class="size-5" aria-hidden="true">
@@ -91,7 +98,7 @@ async function login() {
             <input
               v-model="form.email"
               type="email"
-              required
+              :required="!modoPrototipo"
               autocomplete="email"
               :class="inputClass"
               placeholder="hola@printhouse.com"
@@ -102,7 +109,7 @@ async function login() {
             <input
               v-model="form.password"
               type="password"
-              required
+              :required="!modoPrototipo"
               autocomplete="current-password"
               :class="inputClass"
               placeholder="••••••••"
