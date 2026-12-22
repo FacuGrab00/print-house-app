@@ -1,11 +1,5 @@
-const priceFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
 export function formatPrice(value: number) {
-  return priceFormatter.format(value)
+  return formatearMonto(value)
 }
 
 export function normalizeText(value: string) {
@@ -19,6 +13,20 @@ const longDateFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'long', da
 export function formatDate(value: string, long = false) {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`)
   return (long ? longDateFormatter : dateFormatter).format(date)
+}
+
+// Los horarios sí se muestran en hora de Argentina, no en UTC
+const dateTimeFormatter = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'America/Argentina/Buenos_Aires',
+})
+
+export function formatDateTime(value: string) {
+  return dateTimeFormatter.format(new Date(value))
 }
 
 export function initials(name: string) {

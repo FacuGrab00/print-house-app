@@ -4,8 +4,6 @@ import { z } from 'zod'
 export type Database = ReturnType<typeof useDb>
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
-const ZONA_HORARIA = 'America/Argentina/Buenos_Aires'
-
 export async function requireAdmin(event: H3Event) {
   const session = await requireUserSession(event)
   if (session.user.rol !== 'admin') {
@@ -28,24 +26,7 @@ export const paginacionSchema = z.object({
   porPagina: z.coerce.number().int().min(1).max(100).default(25),
 })
 
-// Fecha de hoy (AAAA-MM-DD) en horario de Argentina
-export function hoyISO(fecha = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_HORARIA }).format(fecha)
-}
-
-export function sumarDiasISO(fechaISO: string, dias: number) {
-  const fecha = new Date(`${fechaISO}T00:00:00Z`)
-  fecha.setUTCDate(fecha.getUTCDate() + dias)
-  return fecha.toISOString().slice(0, 10)
-}
-
 // Escapa comodines para búsquedas con LIKE
 export function patronBusqueda(texto: string) {
   return `%${texto.replace(/[\\%_]/g, caracter => `\\${caracter}`)}%`
-}
-
-const formatoMoneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
-
-export function formatearMonto(monto: number) {
-  return formatoMoneda.format(monto)
 }

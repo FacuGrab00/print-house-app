@@ -1,21 +1,11 @@
 import type { H3Event } from 'h3'
 import { desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { EstadoPedido, Pedido, tiposEvento } from '../database/schema'
+import type { Pedido, tiposEvento } from '../database/schema'
 
 type ItemPedidoEntrada = z.infer<typeof itemPedidoSchema>
 
 const DESFASE_CODIGO = 1000
-
-export const etiquetasEstado: Record<EstadoPedido, string> = {
-  nuevo: 'Nuevo',
-  diseno: 'En diseño',
-  aprobacion: 'Esperando aprobación',
-  produccion: 'En producción',
-  listo: 'Listo',
-  entregado: 'Entregado',
-  cancelado: 'Cancelado',
-}
 
 // Los pedidos se muestran como "PH-1045"; en la base se guarda solo el número
 export function codigoPedido(id: number) {

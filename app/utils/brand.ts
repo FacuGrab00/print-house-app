@@ -1,4 +1,6 @@
-export type BrandColor = 'cyan' | 'magenta' | 'yellow' | 'ink'
+import type { ColorMarca } from '#shared/utils/marca'
+
+export type BrandColor = ColorMarca
 
 // Clases completas para que Tailwind las detecte al escanear el código
 export const brandColors: Record<BrandColor, { bg: string, soft: string, text: string, border: string }> = {
