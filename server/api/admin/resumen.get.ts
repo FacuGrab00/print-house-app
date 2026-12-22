@@ -5,11 +5,10 @@ export default defineEventHandler(async () => {
   const db = useDb()
 
   const hoy = hoyISO()
-  const diaSemana = (new Date(`${hoy}T00:00:00Z`).getUTCDay() + 6) % 7
-  const inicioSemana = sumarDiasISO(hoy, -diaSemana)
+  const inicioSemana = inicioSemanaISO(hoy)
   const finSemana = sumarDiasISO(inicioSemana, 6)
   // Argentina está en UTC-3 todo el año
-  const inicioMes = new Date(`${hoy.slice(0, 8)}01T00:00:00-03:00`)
+  const inicioMes = new Date(`${inicioMesISO(hoy)}T00:00:00-03:00`)
 
   const activo = notInArray(pedidos.estado, ['entregado', 'cancelado'])
 

@@ -1,12 +1,13 @@
 import { and, asc, count, desc, eq, gt, gte, inArray, like, lt, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { estadosPedido } from '../../../database/schema'
+import { canalesPedido, estadosPedido } from '../../../database/schema'
 
 const consultaSchema = paginacionSchema.extend({
   // Uno o varios estados separados por coma: ?estado=nuevo,diseno
   estado: z.string().optional().transform(valor => valor?.split(',').filter(Boolean))
     .pipe(z.array(z.enum(estadosPedido)).optional()),
   q: z.string().trim().max(100).optional(),
+  canal: z.enum(canalesPedido).optional(),
   clienteId: z.coerce.number().int().positive().optional(),
   pago: z.enum(['sin_pago', 'con_sena', 'pagado']).optional(),
   entregaDesde: z.iso.date().optional(),
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event) => {
 
   const filtro = and(
     consulta.estado?.length ? inArray(pedidos.estado, consulta.estado) : undefined,
+    consulta.canal ? eq(pedidos.canal, consulta.canal) : undefined,
     consulta.clienteId ? eq(pedidos.clienteId, consulta.clienteId) : undefined,
     consulta.q
       ? or(like(clientes.nombre, patronBusqueda(consulta.q)), idPorCodigo ? eq(pedidos.id, idPorCodigo) : undefined)
