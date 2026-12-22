@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { categories } from '~/data/catalog'
 
-const { business } = useAppConfig()
+const negocio = useNegocio()
+const { data: categorias } = useCategorias()
 const { whatsappLink } = useWhatsapp()
 const year = new Date().getFullYear()
 </script>
@@ -13,11 +13,11 @@ const year = new Date().getFullYear()
       <div>
         <BrandLogo />
         <p class="mt-4 text-sm text-neutral-500">
-          {{ business.description }}
+          {{ negocio.descripcion }}
         </p>
         <div class="mt-5 flex gap-2">
           <a
-            :href="`https://instagram.com/${business.instagram}`"
+            :href="`https://instagram.com/${negocio.instagram}`"
             target="_blank"
             rel="noopener"
             class="inline-flex size-9 items-center justify-center rounded-full bg-neutral-100 transition hover:bg-ph-magenta hover:text-white"
@@ -48,18 +48,18 @@ const year = new Date().getFullYear()
             </a>
           </li>
           <li>
-            <a :href="`https://instagram.com/${business.instagram}`" target="_blank" rel="noopener" class="inline-flex items-center gap-2 hover:text-ph-ink">
-              <Icon name="simple-icons:instagram" /> @{{ business.instagram }}
+            <a :href="`https://instagram.com/${negocio.instagram}`" target="_blank" rel="noopener" class="inline-flex items-center gap-2 hover:text-ph-ink">
+              <Icon name="simple-icons:instagram" /> @{{ negocio.instagram }}
             </a>
           </li>
-          <li v-if="business.email" class="inline-flex items-center gap-2">
-            <Icon name="lucide:mail" /> {{ business.email }}
+          <li v-if="negocio.email" class="inline-flex items-center gap-2">
+            <Icon name="lucide:mail" /> {{ negocio.email }}
           </li>
-          <li v-if="business.location" class="flex items-center gap-2">
-            <Icon name="lucide:map-pin" /> {{ business.location }}
+          <li v-if="negocio.ubicacion" class="flex items-center gap-2">
+            <Icon name="lucide:map-pin" /> {{ negocio.ubicacion }}
           </li>
           <li class="flex items-center gap-2">
-            <Icon name="lucide:clock" /> {{ business.hours }}
+            <Icon name="lucide:clock" /> {{ negocio.horario }}
           </li>
         </ul>
       </div>
@@ -69,9 +69,9 @@ const year = new Date().getFullYear()
           Productos
         </h3>
         <ul class="mt-4 space-y-3 text-sm text-neutral-500">
-          <li v-for="category in categories" :key="category.id">
-            <NuxtLink :to="{ path: '/productos', query: { categoria: category.id } }" class="hover:text-ph-ink">
-              {{ category.name }}
+          <li v-for="categoria in categorias" :key="categoria.slug">
+            <NuxtLink :to="{ path: '/productos', query: { categoria: categoria.slug } }" class="hover:text-ph-ink">
+              {{ categoria.nombre }}
             </NuxtLink>
           </li>
         </ul>
@@ -91,7 +91,7 @@ const year = new Date().getFullYear()
 
     <div class="border-t border-black/5">
       <p class="mx-auto max-w-7xl px-4 py-5 text-xs text-neutral-400 sm:px-6">
-        © {{ year }} {{ business.name }}. Todos los derechos reservados.
+        © {{ year }} {{ negocio.nombre }}. Todos los derechos reservados.
       </p>
     </div>
   </footer>

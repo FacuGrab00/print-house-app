@@ -1,44 +1,65 @@
 <script setup lang="ts">
-import { discountFor, getCategory, getProduct, products, quantityDiscounts } from '~/data/catalog'
-
 definePageMeta({ key: route => route.fullPath })
 
 const route = useRoute()
-const { business } = useAppConfig()
+const negocio = useNegocio()
 const { whatsappLink } = useWhatsapp()
 const requestUrl = useRequestURL()
 
-const product = getProduct(route.params.slug as string)
-if (!product) {
-  throw createError({ statusCode: 404, statusMessage: 'Producto no encontrado', fatal: true })
+const slug = computed(() => String(route.params.slug))
+
+const { data: product, error } = await useFetch(() => `/api/productos/${slug.value}`, {
+  key: () => `producto-${slug.value}`,
+})
+
+if (error.value || !product.value) {
+  throw createError({
+    statusCode: error.value?.statusCode ?? 404,
+    statusMessage: 'Producto no encontrado',
+    fatal: true,
+  })
 }
 
-const category = getCategory(product.category)
-const related = products.filter(item => item.category === product.category && item.slug !== product.slug).slice(0, 4)
+// Otros productos de la misma categoría
+const { data: relacionados } = await useFetch('/api/productos', {
+  key: () => `relacionados-${slug.value}`,
+  query: computed(() => ({ categoria: product.value?.categoria })),
+})
+const related = computed(() => (relacionados.value ?? [])
+  .filter(item => item.slug !== slug.value)
+  .slice(0, 4))
 
 useSeoMeta({
-  title: product.name,
-  description: product.description,
+  title: () => product.value?.nombre,
+  description: () => product.value?.descripcion,
 })
 
 // Configurador
-const selections = reactive<Record<string, number>>(
-  Object.fromEntries(product.options.map(option => [option.id, 0])),
-)
-const quantity = ref(product.minQty)
+const options = computed(() => product.value?.opciones ?? [])
+const selections = reactive<Record<string, number>>({})
+watchEffect(() => {
+  for (const option of options.value) {
+    if (selections[option.id] === undefined) selections[option.id] = 0
+  }
+})
+
+const minQty = computed(() => product.value?.cantidadMinima ?? 1)
+const quantity = ref(minQty.value)
 const notes = ref('')
 const fileName = ref('')
 
-const unitPrice = computed(() => product.options.reduce(
-  (total, option) => total + (option.choices[selections[option.id] ?? 0]?.extra ?? 0),
-  product.price,
+const unitPrice = computed(() => options.value.reduce(
+  (total, option) => total + (option.valores[selections[option.id] ?? 0]?.extra ?? 0),
+  product.value?.precio ?? 0,
 ))
-const discount = computed(() => discountFor(quantity.value))
+// Escalas de descuento configuradas en el panel
+const escalas = computed(() => escalasOrdenadas(negocio.value.descuentosCantidad))
+const descuento = computed(() => descuentoPorCantidad(negocio.value.descuentosCantidad, quantity.value))
 const subtotal = computed(() => unitPrice.value * quantity.value)
-const total = computed(() => Math.round(subtotal.value * (1 - discount.value)))
+const total = computed(() => Math.round(subtotal.value * (1 - descuento.value / 100)))
 
 function setQuantity(value: number) {
-  quantity.value = Math.max(product!.minQty, Math.floor(Number.isFinite(value) ? value : product!.minQty))
+  quantity.value = Math.max(minQty.value, Math.floor(Number.isFinite(value) ? value : minQty.value))
 }
 
 function onFileChange(event: Event) {
@@ -53,15 +74,15 @@ function formatExtra(extra?: number) {
 
 const orderLink = computed(() => {
   const lines = [
-    `¡Hola ${business.name}! 👋 Quiero hacer este pedido:`,
+    `¡Hola ${negocio.value.nombre}! 👋 Quiero hacer este pedido:`,
     '',
-    `*${product.name}*`,
+    `*${product.value?.nombre}*`,
     `• Cantidad: ${quantity.value}`,
-    ...product.options.map(option => `• ${option.label}: ${option.choices[selections[option.id] ?? 0]?.label}`),
+    ...options.value.map(option => `• ${option.etiqueta}: ${option.valores[selections[option.id] ?? 0]?.etiqueta}`),
   ]
   if (notes.value.trim()) lines.push(`• Personalización: ${notes.value.trim()}`)
   if (fileName.value) lines.push(`• Archivo: ${fileName.value} (te lo mando por acá)`)
-  lines.push('', `Total estimado: ${formatPrice(total.value)}`, `${requestUrl.origin}/productos/${product.slug}`)
+  lines.push('', `Total estimado: ${formatPrice(total.value)}`, `${requestUrl.origin}/productos/${slug.value}`)
   return whatsappLink(lines.join('\n'))
 })
 </script>
@@ -74,54 +95,54 @@ const orderLink = computed(() => {
           Inicio
         </NuxtLink>
         <Icon name="lucide:chevron-right" class="text-neutral-300" />
-        <NuxtLink :to="{ path: '/productos', query: { categoria: category.id } }" class="hover:text-ph-ink">
-          {{ category.name }}
+        <NuxtLink :to="{ path: '/productos', query: { categoria: product.categoria } }" class="hover:text-ph-ink">
+          {{ product.categoriaNombre }}
         </NuxtLink>
         <Icon name="lucide:chevron-right" class="text-neutral-300" />
-        <span class="text-ph-ink">{{ product.name }}</span>
+        <span class="text-ph-ink">{{ product.nombre }}</span>
       </nav>
     </div>
 
     <section class="mx-auto grid max-w-7xl gap-10 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-16">
       <div class="lg:sticky lg:top-32 lg:self-start">
         <div class="overflow-hidden rounded-3xl ring-1 ring-black/5">
-          <ProductArt :icon="product.icon" :image="product.image" :color="category.color" :alt="product.name" size="lg" />
+          <ProductArt :icon="product.icono" :image="product.imagenUrl ?? undefined" :color="product.categoriaColor" :alt="product.nombre" size="lg" />
         </div>
       </div>
 
       <div>
         <span class="inline-flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">
-          <span class="size-2 rounded-full" :class="brandColors[category.color].bg" />
-          {{ category.name }}
+          <span class="size-2 rounded-full" :class="brandColors[product.categoriaColor].bg" />
+          {{ product.categoriaNombre }}
         </span>
         <h1 class="mt-4 font-display text-3xl leading-tight tracking-tight sm:text-4xl">
-          {{ product.name }}
+          {{ product.nombre }}
         </h1>
         <p class="mt-4 text-neutral-600">
-          {{ product.description }}
+          {{ product.descripcion }}
         </p>
         <p class="mt-5 text-2xl font-semibold">
-          {{ formatPrice(product.price) }}
+          {{ formatPrice(product.precio) }}
           <span class="text-sm font-normal text-neutral-500">por unidad</span>
         </p>
-        <p v-if="product.minQty > 1" class="mt-1 text-sm text-neutral-500">
-          Pedido mínimo: {{ product.minQty }} unidades
+        <p v-if="product.cantidadMinima > 1" class="mt-1 text-sm text-neutral-500">
+          Pedido mínimo: {{ product.cantidadMinima }} unidades
         </p>
 
         <form class="mt-8 space-y-7 border-t border-black/5 pt-8" @submit.prevent>
-          <fieldset v-for="option in product.options" :key="option.id">
+          <fieldset v-for="option in options" :key="option.id">
             <legend class="mb-3 text-sm font-semibold">
-              {{ option.label }}
+              {{ option.etiqueta }}
             </legend>
             <div class="flex flex-wrap gap-2">
               <label
-                v-for="(choice, index) in option.choices"
-                :key="choice.label"
+                v-for="(choice, index) in option.valores"
+                :key="choice.etiqueta"
                 class="cursor-pointer rounded-xl border px-4 py-2.5 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ph-cyan"
                 :class="selections[option.id] === index ? 'border-ph-ink bg-ph-ink text-white' : 'border-neutral-200 hover:border-neutral-400'"
               >
                 <input v-model="selections[option.id]" type="radio" :name="option.id" :value="index" class="sr-only">
-                {{ choice.label }}
+                {{ choice.etiqueta }}
                 <span v-if="choice.extra" class="ml-1 opacity-60">{{ formatExtra(choice.extra) }}</span>
               </label>
             </div>
@@ -133,7 +154,7 @@ const orderLink = computed(() => {
               <button
                 type="button"
                 class="flex size-11 items-center justify-center text-lg hover:text-ph-magenta disabled:opacity-30"
-                :disabled="quantity <= product.minQty"
+                :disabled="quantity <= product.cantidadMinima"
                 aria-label="Restar uno"
                 @click="setQuantity(quantity - 1)"
               >
@@ -144,7 +165,7 @@ const orderLink = computed(() => {
                 :value="quantity"
                 type="number"
                 inputmode="numeric"
-                :min="product.minQty"
+                :min="product.cantidadMinima"
                 class="h-11 w-16 border-x border-neutral-200 text-center font-medium outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                 @change="setQuantity(Number(($event.target as HTMLInputElement).value))"
               >
@@ -157,15 +178,15 @@ const orderLink = computed(() => {
                 <Icon name="lucide:plus" />
               </button>
             </div>
-            <p class="mt-2 text-xs text-neutral-500">
+            <p v-if="escalas.length" class="mt-2 text-xs text-neutral-500">
               Descuentos por cantidad:
-              <span v-for="(tier, index) in [...quantityDiscounts].reverse()" :key="tier.min">
-                {{ tier.min }}+ unidades {{ tier.off * 100 }}%<template v-if="index < quantityDiscounts.length - 1"> · </template>
+              <span v-for="(escala, index) in escalas" :key="escala.desde">
+                {{ escala.desde }}+ unidades {{ escala.porcentaje }}%<template v-if="index < escalas.length - 1"> · </template>
               </span>
             </p>
           </div>
 
-          <div v-if="product.allowsText">
+          <div v-if="product.permiteTexto">
             <label for="notes" class="mb-3 block text-sm font-semibold">¿Cómo lo querés?</label>
             <textarea
               id="notes"
@@ -176,7 +197,7 @@ const orderLink = computed(() => {
             />
           </div>
 
-          <div v-if="product.allowsFile">
+          <div v-if="product.permiteArchivo">
             <span class="mb-3 block text-sm font-semibold">Logo, foto o diseño</span>
             <label class="flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-neutral-200 px-4 py-4 transition hover:border-ph-cyan has-[:focus-visible]:border-ph-cyan">
               <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-ph-cyan-soft text-xl text-ph-cyan">
@@ -198,8 +219,8 @@ const orderLink = computed(() => {
                 </dt>
                 <dd>{{ formatPrice(subtotal) }}</dd>
               </div>
-              <div v-if="discount" class="flex justify-between text-ph-magenta">
-                <dt>Descuento por cantidad ({{ discount * 100 }}%)</dt>
+              <div v-if="descuento" class="flex justify-between text-ph-magenta">
+                <dt>Descuento por cantidad ({{ descuento }}%)</dt>
                 <dd>−{{ formatPrice(subtotal - total) }}</dd>
               </div>
               <div class="flex justify-between border-t border-black/10 pt-3 text-base font-semibold">
@@ -229,7 +250,7 @@ const orderLink = computed(() => {
         También te puede <span class="text-ph-cyan">interesar</span>
       </SectionHeading>
       <div class="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
-        <ProductCard v-for="item in related" :key="item.slug" :product="item" />
+        <ProductCard v-for="item in related" :key="item.slug" :producto="item" />
       </div>
     </section>
   </div>

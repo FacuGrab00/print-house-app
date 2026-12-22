@@ -2,7 +2,7 @@
 // Aproximación del logo en SVG. Cuando tengan el archivo original, reemplazar por <NuxtImg src="/logo.png" />
 withDefaults(defineProps<{ withName?: boolean }>(), { withName: true })
 
-const { business } = useAppConfig()
+const negocio = useNegocio()
 </script>
 
 <template>
@@ -25,8 +25,8 @@ const { business } = useAppConfig()
       </g>
     </svg>
     <span v-if="withName" class="leading-tight">
-      <span class="block font-display text-lg tracking-tight">{{ business.name }}</span>
-      <span class="block text-[11px] text-neutral-500">{{ business.tagline }}</span>
+      <span class="block font-display text-lg tracking-tight">{{ negocio.nombre }}</span>
+      <span class="block text-[11px] text-neutral-500">{{ negocio.tagline }}</span>
     </span>
   </span>
 </template>

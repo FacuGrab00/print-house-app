@@ -1,23 +1,25 @@
 <script setup lang="ts">
-import { categories, products } from '~/data/catalog'
-import { gallery } from '~/data/gallery'
+const negocio = useNegocio()
+const { data: categorias } = useCategorias()
+const { data: trabajos } = useTrabajos()
 
-const { business } = useAppConfig()
+// Textos y pasos de la portada, editables desde el panel
+const textos = computed(() => negocio.value.textosHome)
+const pasos = computed(() => negocio.value.pasos)
 const { whatsappLink } = useWhatsapp()
 
 useSeoMeta({
   title: 'Impresiones, sublimación y grabado láser a medida',
-  description: business.description,
+  description: () => negocio.value.descripcion,
 })
 
-const bestsellers = products.filter(product => product.bestseller).slice(0, 5)
+// Destacados del catálogo real, marcados desde el panel
+const { data: destacados } = await useFetch('/api/productos', {
+  key: 'home-destacados',
+  query: { destacado: 'true' },
+})
+const bestsellers = computed(() => (destacados.value ?? []).slice(0, 5))
 
-const steps = [
-  { title: 'Elegí tu producto', text: 'Recorré el catálogo y elegí lo que querés personalizar.', icon: 'lucide:search', color: 'cyan' },
-  { title: 'Personalizalo', text: 'Contanos qué querés: texto, colores, logo o foto, y la cantidad.', icon: 'lucide:wand-sparkles', color: 'magenta' },
-  { title: 'Aprobás el diseño', text: 'Te mandamos una vista previa para que la revises antes de producir.', icon: 'lucide:check', color: 'yellow' },
-  { title: 'Lo hacemos realidad', text: 'Producimos tu pedido y coordinamos la entrega con vos.', icon: 'lucide:package', color: 'ink' },
-] as const
 </script>
 
 <template>
@@ -27,17 +29,17 @@ const steps = [
       <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
         <div class="relative z-10">
           <p class="mb-4 text-xs font-semibold tracking-[0.2em] text-ph-magenta uppercase">
-            {{ business.tagline }}
+            {{ negocio.tagline }}
           </p>
           <h1 class="font-display text-4xl leading-[1.05] tracking-tight text-balance sm:text-6xl">
-            Personalizamos todo lo que
-            <span class="relative whitespace-nowrap">
-              <span class="relative z-10">imaginás</span>
+            {{ textos.heroTitulo }}
+            <span v-if="textos.heroDestacado" class="relative whitespace-nowrap">
+              <span class="relative z-10">{{ textos.heroDestacado }}</span>
               <span class="absolute inset-x-0 bottom-1 -z-0 h-3 bg-ph-yellow sm:h-4" />
             </span>
           </h1>
           <p class="mt-6 max-w-md text-lg text-neutral-600 text-pretty">
-            Papelería creativa, grabados láser, sublimación y diseño gráfico. Creamos piezas únicas para regalar, para tu marca o para tu evento.
+            {{ textos.heroTexto }}
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
             <NuxtLink
@@ -82,36 +84,36 @@ const steps = [
         Todo <span class="text-ph-cyan">personalizado</span>, todo a tu medida
       </SectionHeading>
       <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <CategoryCard v-for="category in categories" :key="category.id" :category="category" />
+        <CategoryCard v-for="categoria in categorias" :key="categoria.slug" :categoria="categoria" />
       </div>
     </section>
 
     <!-- Cómo pedir -->
     <section id="como-pedir" class="scroll-mt-28 bg-ph-paper py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeading eyebrow="Así de fácil" description="Sin vueltas: nos contás tu idea y nosotros nos encargamos del resto.">
-          Cómo <span class="text-ph-magenta">pedir</span> tu producto
+        <SectionHeading eyebrow="Así de fácil" :description="textos.pasosTexto">
+          {{ textos.pasosTitulo }}
         </SectionHeading>
         <ol class="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <li v-for="(step, index) in steps" :key="step.title" class="relative text-center">
+          <li v-for="(paso, index) in pasos" :key="paso.titulo" class="relative text-center">
             <div
-              v-if="index < steps.length - 1"
+              v-if="index < pasos.length - 1"
               class="absolute top-8 left-[calc(50%+3rem)] hidden w-[calc(100%-6rem)] border-t-2 border-dashed border-neutral-300 lg:block"
             />
             <div
               class="relative mx-auto flex size-16 items-center justify-center rounded-2xl text-2xl shadow-sm"
-              :class="[brandColors[step.color].bg, step.color === 'yellow' ? 'text-ph-ink' : 'text-white']"
+              :class="[brandColors[paso.color].bg, paso.color === 'yellow' ? 'text-ph-ink' : 'text-white']"
             >
-              <Icon :name="step.icon" />
+              <Icon :name="paso.icono" />
               <span class="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-white text-xs font-bold text-ph-ink shadow">
                 {{ index + 1 }}
               </span>
             </div>
             <h3 class="mt-5 font-semibold">
-              {{ step.title }}
+              {{ paso.titulo }}
             </h3>
             <p class="mx-auto mt-2 max-w-60 text-sm text-neutral-500">
-              {{ step.text }}
+              {{ paso.texto }}
             </p>
           </li>
         </ol>
@@ -130,13 +132,13 @@ const steps = [
             Empresas y eventos
           </p>
           <h2 class="font-display text-3xl leading-tight sm:text-4xl">
-            Souvenirs y merchandising con tu marca
+            {{ textos.cantidadTitulo }}
           </h2>
           <p class="mt-4 text-neutral-300">
-            Kits corporativos, regalos para eventos, egresados y cumpleaños. Pedidos por cantidad con descuento.
+            {{ textos.cantidadTexto }}
           </p>
           <a
-            :href="whatsappLink(`¡Hola ${business.name}! 👋 Quiero consultar por un pedido por cantidad para empresa o evento.`)"
+            :href="whatsappLink(`¡Hola ${negocio.nombre}! 👋 Quiero consultar por un pedido por cantidad para empresa o evento.`)"
             target="_blank"
             rel="noopener"
             class="mt-8 inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-6 font-medium transition hover:bg-white hover:text-ph-ink"
@@ -154,7 +156,7 @@ const steps = [
         Los más <span class="text-ph-magenta">pedidos</span>
       </SectionHeading>
       <div class="mt-12 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-5">
-        <ProductCard v-for="product in bestsellers" :key="product.slug" :product="product" />
+        <ProductCard v-for="producto in bestsellers" :key="producto.slug" :producto="producto" />
       </div>
       <div class="mt-12 text-center">
         <NuxtLink
@@ -175,39 +177,43 @@ const steps = [
         </SectionHeading>
         <div class="mt-12 grid gap-6 md:grid-cols-3">
           <article
-            v-for="work in gallery"
-            :key="work.title"
+            v-for="trabajo in trabajos"
+            :key="trabajo.id"
             class="group overflow-hidden rounded-2xl bg-white shadow-[0_2px_20px_-6px_rgb(0_0_0/0.12)] ring-1 ring-black/5"
           >
             <div class="relative overflow-hidden">
               <ProductArt
-                :icon="work.icon"
-                :image="work.image"
-                :color="work.color"
-                :alt="work.title"
+                :icon="trabajo.icono"
+                :image="trabajo.imagenUrl ?? undefined"
+                :color="trabajo.color"
+                :alt="trabajo.titulo"
                 wide
                 class="transition duration-500 group-hover:scale-105"
               />
-              <span class="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-sm" :class="brandColors[work.color === 'yellow' ? 'ink' : work.color].text">
-                {{ work.tag }}
+              <span
+                v-if="trabajo.etiqueta"
+                class="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-xs font-semibold shadow-sm"
+                :class="brandColors[trabajo.color === 'yellow' ? 'ink' : trabajo.color].text"
+              >
+                {{ trabajo.etiqueta }}
               </span>
             </div>
             <div class="p-5">
               <h3 class="font-semibold">
-                {{ work.title }}
+                {{ trabajo.titulo }}
               </h3>
             </div>
           </article>
         </div>
         <div class="mt-12 text-center">
           <a
-            :href="`https://instagram.com/${business.instagram}`"
+            :href="`https://instagram.com/${negocio.instagram}`"
             target="_blank"
             rel="noopener"
             class="inline-flex h-12 items-center gap-2 rounded-full bg-ph-ink px-6 font-medium text-white transition hover:bg-ph-magenta"
           >
             <Icon name="simple-icons:instagram" />
-            Ver más en @{{ business.instagram }}
+            Ver más en @{{ negocio.instagram }}
           </a>
         </div>
       </div>
@@ -220,10 +226,10 @@ const steps = [
         <div class="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
           <div class="max-w-xl text-white">
             <h2 class="font-display text-3xl leading-tight sm:text-4xl">
-              ¿Tenés una idea? La hacemos realidad.
+              {{ textos.cierreTitulo }}
             </h2>
             <p class="mt-3 text-white/90">
-              Escribinos por WhatsApp con lo que tenés en mente y te pasamos el presupuesto.
+              {{ textos.cierreTexto }}
             </p>
           </div>
           <a

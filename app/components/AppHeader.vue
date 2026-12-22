@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { business } = useAppConfig()
+const negocio = useNegocio()
 const { whatsappLink } = useWhatsapp()
 const route = useRoute()
 const router = useRouter()
@@ -41,7 +41,7 @@ function submitSearch() {
 
     <div class="border-b border-black/5 bg-white/90 backdrop-blur">
       <div class="mx-auto flex h-18 max-w-7xl items-center gap-6 px-4 sm:px-6">
-        <NuxtLink to="/" :aria-label="`${business.name}, inicio`">
+        <NuxtLink to="/" :aria-label="`${negocio.nombre}, inicio`">
           <BrandLogo />
         </NuxtLink>
 

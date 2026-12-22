@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { categories, products, type CategoryId } from '~/data/catalog'
-
 const route = useRoute()
 const router = useRouter()
 
+const { data: categorias } = useCategorias()
+
+// El slug viaja tal cual a la API; si no existe, no hay resultados y se ve el
+// estado vacío. No se valida contra la lista de categorías para no depender de
+// que esa petición haya terminado antes de pedir los productos.
 const activeCategory = computed(() => {
   const value = route.query.categoria
-  return categories.some(category => category.id === value) ? value as CategoryId : null
+  return typeof value === 'string' && value ? value : null
 })
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
@@ -18,28 +21,30 @@ function updateQuery(changes: Record<string, string | undefined>) {
   router.replace({ query: { ...route.query, ...changes } })
 }
 
-function selectCategory(id: CategoryId | null) {
-  updateQuery({ categoria: id ?? undefined })
+function selectCategory(slug: string | null) {
+  updateQuery({ categoria: slug ?? undefined })
 }
 
 function submitSearch() {
   updateQuery({ q: search.value.trim() || undefined })
 }
 
-const filteredProducts = computed(() => {
-  const query = normalizeText(typeof route.query.q === 'string' ? route.query.q : '')
-  return products.filter((product) => {
-    if (activeCategory.value && product.category !== activeCategory.value) return false
-    if (!query) return true
-    return normalizeText(`${product.name} ${product.description}`).includes(query)
-  })
+// El filtrado lo hace la base: la categoría y la búsqueda viajan como query
+const { data, pending } = await useFetch('/api/productos', {
+  key: 'catalogo-publico',
+  query: computed(() => ({
+    categoria: activeCategory.value ?? undefined,
+    q: typeof route.query.q === 'string' && route.query.q ? route.query.q : undefined,
+  })),
 })
 
-const currentCategory = computed(() => categories.find(category => category.id === activeCategory.value))
+const filteredProducts = computed(() => data.value ?? [])
+
+const currentCategory = computed(() => categorias.value.find(categoria => categoria.slug === activeCategory.value))
 
 useSeoMeta({
-  title: () => currentCategory.value ? currentCategory.value.name : 'Productos',
-  description: () => currentCategory.value?.description ?? 'Catálogo de productos personalizados: sublimación, grabado láser, papelería creativa y diseño gráfico.',
+  title: () => currentCategory.value ? currentCategory.value.nombre : 'Productos',
+  description: () => currentCategory.value?.descripcion || 'Catálogo de productos personalizados.',
 })
 </script>
 
@@ -51,10 +56,10 @@ useSeoMeta({
           Catálogo
         </p>
         <h1 class="mt-3 font-display text-4xl tracking-tight sm:text-5xl">
-          {{ currentCategory?.name ?? 'Todos los productos' }}
+          {{ currentCategory?.nombre ?? 'Todos los productos' }}
         </h1>
         <p class="mt-3 max-w-xl text-neutral-600">
-          {{ currentCategory?.description ?? 'Elegí un producto, personalizalo y pedilo por WhatsApp.' }}
+          {{ currentCategory?.descripcion || 'Elegí un producto, personalizalo y pedilo por WhatsApp.' }}
         </p>
       </div>
     </section>
@@ -71,15 +76,15 @@ useSeoMeta({
             Todos
           </button>
           <button
-            v-for="category in categories"
-            :key="category.id"
+            v-for="categoria in categorias"
+            :key="categoria.slug"
             type="button"
             class="inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-medium transition"
-            :class="activeCategory === category.id ? 'bg-ph-ink text-white' : 'bg-neutral-100 hover:bg-neutral-200'"
-            @click="selectCategory(category.id)"
+            :class="activeCategory === categoria.slug ? 'bg-ph-ink text-white' : 'bg-neutral-100 hover:bg-neutral-200'"
+            @click="selectCategory(categoria.slug)"
           >
-            <span class="size-2 rounded-full" :class="brandColors[category.color].bg" />
-            {{ category.name }}
+            <span class="size-2 rounded-full" :class="brandColors[categoria.color].bg" />
+            {{ categoria.nombre }}
           </button>
         </div>
 
@@ -98,18 +103,21 @@ useSeoMeta({
         </form>
       </div>
 
-      <p class="mt-6 text-sm text-neutral-500">
-        {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'producto' : 'productos' }}
-        <template v-if="route.query.q">
-          para “{{ route.query.q }}”
-        </template>
+      <p class="mt-6 flex items-center gap-2 text-sm text-neutral-500">
+        <Icon v-if="pending" name="lucide:loader-circle" class="animate-spin" />
+        <span>
+          {{ filteredProducts.length }} {{ filteredProducts.length === 1 ? 'producto' : 'productos' }}
+          <template v-if="route.query.q">
+            para “{{ route.query.q }}”
+          </template>
+        </span>
       </p>
 
       <div v-if="filteredProducts.length" class="mt-6 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-        <ProductCard v-for="product in filteredProducts" :key="product.slug" :product="product" />
+        <ProductCard v-for="producto in filteredProducts" :key="producto.slug" :producto="producto" />
       </div>
 
-      <div v-else class="mt-10 rounded-3xl bg-ph-paper px-6 py-16 text-center">
+      <div v-else-if="!pending" class="mt-10 rounded-3xl bg-ph-paper px-6 py-16 text-center">
         <Icon name="lucide:search" class="text-4xl text-neutral-400" />
         <h2 class="mt-4 text-xl font-semibold">
           No encontramos productos
