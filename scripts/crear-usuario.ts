@@ -4,18 +4,9 @@
 import { parseArgs } from 'node:util'
 import { Hash } from '@adonisjs/hash'
 import { Scrypt } from '@adonisjs/hash/drivers/scrypt'
-import { drizzle } from 'drizzle-orm/mysql2'
-import mysql from 'mysql2/promise'
-import { usuarios } from '../server/database/schema.ts'
+import { conectar, tablas } from './lib/db.ts'
 
 const USO = 'Uso: yarn usuario:crear --email hola@printhouse.com --nombre "Nombre" [--rol admin|equipo] [--solo-google]'
-
-try {
-  process.loadEnvFile()
-}
-catch {
-  // Sin archivo .env: se usan las variables de entorno del sistema
-}
 
 const { values: argumentos } = parseArgs({
   options: {
@@ -32,11 +23,6 @@ const rol = argumentos.rol === 'equipo' ? 'equipo' : 'admin'
 
 if (!email || !nombre) {
   console.error(USO)
-  process.exit(1)
-}
-
-if (!process.env.NUXT_DATABASE_URL) {
-  console.error('Falta la variable de entorno NUXT_DATABASE_URL')
   process.exit(1)
 }
 
@@ -92,16 +78,15 @@ if (!argumentos['solo-google']) {
   claveHash = await new Hash(new Scrypt({})).make(clave)
 }
 
-const pool = mysql.createPool({ uri: process.env.NUXT_DATABASE_URL, charset: 'utf8mb4' })
-const db = drizzle(pool)
+const { db, cerrar } = conectar()
 
 try {
-  await db.insert(usuarios)
+  await db.insert(tablas.usuarios)
     .values({ email, nombre, rol, claveHash })
     // Con --solo-google se mantiene la contraseña que ya tuviera
     .onDuplicateKeyUpdate({ set: { nombre, rol, activo: true, ...(claveHash ? { claveHash } : {}) } })
   console.log(`✔ Usuario ${email} listo (${rol}${claveHash ? '' : ', solo Google'}).`)
 }
 finally {
-  await pool.end()
+  await cerrar()
 }

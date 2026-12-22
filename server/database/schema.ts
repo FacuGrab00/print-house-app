@@ -11,11 +11,12 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/mysql-core'
+import type { EscalaDescuento, PasoPedido, TextosHome } from '../../shared/utils/configuracion.ts'
+import { coloresMarca } from '../../shared/utils/marca.ts'
 
 // Los montos se guardan en pesos enteros (sin centavos)
 
 export const roles = ['admin', 'equipo'] as const
-export const categoriasProducto = ['sublimacion', 'laser', 'papeleria', 'diseno'] as const
 export const estadosPedido = ['nuevo', 'diseno', 'aprobacion', 'produccion', 'listo', 'entregado', 'cancelado'] as const
 export const canalesPedido = ['whatsapp', 'instagram', 'web', 'presencial'] as const
 export const tiposEntrega = ['retiro', 'envio'] as const
@@ -33,6 +34,35 @@ const fechasRegistro = {
   actualizadoEn: timestamp('actualizado_en').notNull().defaultNow().onUpdateNow(),
 }
 
+// Categorías del catálogo. Se editan desde el panel: nombre, descripción,
+// ícono, color y orden. El slug es el identificador estable que viaja en las URLs.
+export const categorias = mysqlTable('categorias', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 60 }).notNull().unique(),
+  nombre: varchar('nombre', { length: 80 }).notNull(),
+  descripcion: varchar('descripcion', { length: 300 }).notNull().default(''),
+  // Las tres palabras que se muestran en la tarjeta de la home
+  destacados: json('destacados').$type<string[]>().notNull().default([]),
+  icono: varchar('icono', { length: 60 }).notNull().default('lucide:package'),
+  color: mysqlEnum('color', coloresMarca).notNull().default('cyan'),
+  orden: int('orden').notNull().default(0),
+  activo: boolean('activo').notNull().default(true),
+  ...fechasRegistro,
+})
+
+// Galería de trabajos de la home
+export const trabajos = mysqlTable('trabajos', {
+  id: int('id').autoincrement().primaryKey(),
+  titulo: varchar('titulo', { length: 160 }).notNull(),
+  etiqueta: varchar('etiqueta', { length: 60 }).notNull().default(''),
+  icono: varchar('icono', { length: 60 }).notNull().default('lucide:image'),
+  color: mysqlEnum('color', coloresMarca).notNull().default('cyan'),
+  imagenUrl: varchar('imagen_url', { length: 512 }),
+  orden: int('orden').notNull().default(0),
+  activo: boolean('activo').notNull().default(true),
+  ...fechasRegistro,
+})
+
 export const usuarios = mysqlTable('usuarios', {
   id: int('id').autoincrement().primaryKey(),
   nombre: varchar('nombre', { length: 120 }).notNull(),
@@ -44,6 +74,28 @@ export const usuarios = mysqlTable('usuarios', {
   rol: mysqlEnum('rol', roles).notNull().default('equipo'),
   activo: boolean('activo').notNull().default(true),
   ultimoIngreso: timestamp('ultimo_ingreso'),
+  ...fechasRegistro,
+})
+
+// Configuración del negocio. Es una sola fila (id = 1): la lee el sitio
+// público para los datos de contacto y los descuentos, y se edita en el panel.
+export const configuracion = mysqlTable('configuracion', {
+  id: int('id').primaryKey(),
+  nombre: varchar('nombre', { length: 120 }).notNull(),
+  tagline: varchar('tagline', { length: 160 }).notNull(),
+  descripcion: text('descripcion').notNull(),
+  whatsapp: varchar('whatsapp', { length: 30 }).notNull(),
+  instagram: varchar('instagram', { length: 60 }).notNull().default(''),
+  email: varchar('email', { length: 191 }).notNull().default(''),
+  horario: varchar('horario', { length: 120 }).notNull().default(''),
+  ubicacion: varchar('ubicacion', { length: 160 }).notNull().default(''),
+  // Porcentaje de seña que se propone al cargar un pedido
+  senaSugerida: int('sena_sugerida').notNull().default(50),
+  aliasPago: varchar('alias_pago', { length: 120 }).notNull().default(''),
+  descuentosCantidad: json('descuentos_cantidad').$type<EscalaDescuento[]>().notNull().default([]),
+  // Textos y pasos de la portada, editables desde el panel
+  textosHome: json('textos_home').$type<TextosHome>().notNull(),
+  pasos: json('pasos').$type<PasoPedido[]>().notNull().default([]),
   ...fechasRegistro,
 })
 
@@ -65,7 +117,7 @@ export const productos = mysqlTable('productos', {
   id: int('id').autoincrement().primaryKey(),
   slug: varchar('slug', { length: 160 }).notNull().unique(),
   nombre: varchar('nombre', { length: 160 }).notNull(),
-  categoria: mysqlEnum('categoria', categoriasProducto).notNull(),
+  categoriaId: int('categoria_id').notNull().references(() => categorias.id, { onDelete: 'restrict' }),
   descripcion: text('descripcion').notNull(),
   icono: varchar('icono', { length: 60 }).notNull().default('lucide:package'),
   imagenUrl: varchar('imagen_url', { length: 512 }),
@@ -78,7 +130,7 @@ export const productos = mysqlTable('productos', {
   activo: boolean('activo').notNull().default(true),
   ...fechasRegistro,
 }, tabla => [
-  index('productos_categoria_idx').on(tabla.categoria),
+  index('productos_categoria_idx').on(tabla.categoriaId),
 ])
 
 export const pedidos = mysqlTable('pedidos', {
@@ -141,6 +193,14 @@ export const eventosPedido = mysqlTable('eventos_pedido', {
   index('eventos_pedido_pedido_idx').on(tabla.pedidoId),
 ])
 
+export const categoriasRelaciones = relations(categorias, ({ many }) => ({
+  productos: many(productos),
+}))
+
+export const productosRelaciones = relations(productos, ({ one }) => ({
+  categoria: one(categorias, { fields: [productos.categoriaId], references: [categorias.id] }),
+}))
+
 export const clientesRelaciones = relations(clientes, ({ many }) => ({
   pedidos: many(pedidos),
 }))
@@ -168,9 +228,17 @@ export const eventosPedidoRelaciones = relations(eventosPedido, ({ one }) => ({
   usuario: one(usuarios, { fields: [eventosPedido.creadoPor], references: [usuarios.id] }),
 }))
 
+export type Configuracion = typeof configuracion.$inferSelect
+export type Categoria = typeof categorias.$inferSelect
+export type Trabajo = typeof trabajos.$inferSelect
 export type Usuario = typeof usuarios.$inferSelect
-export type Rol = (typeof roles)[number]
 export type Cliente = typeof clientes.$inferSelect
 export type Producto = typeof productos.$inferSelect
 export type Pedido = typeof pedidos.$inferSelect
+
+export type Rol = (typeof roles)[number]
 export type EstadoPedido = (typeof estadosPedido)[number]
+export type CanalPedido = (typeof canalesPedido)[number]
+export type TipoEntrega = (typeof tiposEntrega)[number]
+export type MedioPago = (typeof mediosPago)[number]
+export type TipoEvento = (typeof tiposEvento)[number]

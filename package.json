@@ -13,8 +13,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:productos": "node scripts/cargar-productos.ts",
-    "usuario:crear": "node scripts/crear-usuario.ts"
+    "db:productos": "node scripts/sembrar.ts --solo-catalogo",
+    "usuario:crear": "node scripts/crear-usuario.ts",
+    "db:sembrar": "node scripts/sembrar.ts",
+    "db:reset": "node scripts/sembrar.ts --reset"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",

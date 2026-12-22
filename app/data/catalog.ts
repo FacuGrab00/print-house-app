@@ -1,15 +1,5 @@
-import type { BrandColor } from '~/utils/brand'
-
-export type CategoryId = 'sublimacion' | 'laser' | 'papeleria' | 'diseno'
-
-export interface Category {
-  id: CategoryId
-  name: string
-  description: string
-  highlights: string[]
-  icon: string
-  color: BrandColor
-}
+// Slug de la categoría. Las categorías viven en la base y se editan desde el panel.
+export type CategoryId = string
 
 export interface ProductOption {
   id: string
@@ -35,48 +25,8 @@ export interface Product {
   allowsFile: boolean
 }
 
-// Descuentos por cantidad, de mayor a menor
-export const quantityDiscounts = [
-  { min: 50, off: 0.15 },
-  { min: 20, off: 0.1 },
-  { min: 10, off: 0.05 },
-]
-
-export const categories: Category[] = [
-  {
-    id: 'sublimacion',
-    name: 'Sublimación',
-    description: 'Tazas, remeras, almohadones y más con tus fotos, frases o logo.',
-    highlights: ['Tazas', 'Remeras', 'Almohadones'],
-    icon: 'lucide:coffee',
-    color: 'cyan',
-  },
-  {
-    id: 'laser',
-    name: 'Grabado láser',
-    description: 'Grabados en madera, MDF y metal con terminación prolija y duradera.',
-    highlights: ['Mates', 'Tablas', 'Llaveros'],
-    icon: 'lucide:flame',
-    color: 'magenta',
-  },
-  {
-    id: 'papeleria',
-    name: 'Papelería creativa',
-    description: 'Agendas, stickers, etiquetas e invitaciones para cada ocasión.',
-    highlights: ['Agendas', 'Stickers', 'Invitaciones'],
-    icon: 'lucide:notebook-pen',
-    color: 'yellow',
-  },
-  {
-    id: 'diseno',
-    name: 'Diseño gráfico',
-    description: 'Logos, identidad visual y piezas para redes de tu marca.',
-    highlights: ['Logos', 'Flyers', 'Redes'],
-    icon: 'lucide:pen-tool',
-    color: 'ink',
-  },
-]
-
+// Catálogo semilla: `yarn db:productos` lo carga en la base, que es de donde
+// leen el sitio y el panel. Editar un producto se hace desde el panel, no acá.
 // TODO: precios y productos de ejemplo, reemplazar por los reales
 export const products: Product[] = [
   {
@@ -269,15 +219,3 @@ export const products: Product[] = [
     allowsFile: true,
   },
 ]
-
-export function getCategory(id: CategoryId) {
-  return categories.find(category => category.id === id)!
-}
-
-export function getProduct(slug: string) {
-  return products.find(product => product.slug === slug)
-}
-
-export function discountFor(quantity: number) {
-  return quantityDiscounts.find(tier => quantity >= tier.min)?.off ?? 0
-}
