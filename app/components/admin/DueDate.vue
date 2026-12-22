@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { TODAY } from '~/data/admin'
+const props = defineProps<{ fecha: string | null, cerrado?: boolean }>()
 
-const props = defineProps<{ date: string, done?: boolean }>()
+// Se calcula en horario de Argentina para que el servidor y el navegador
+// coincidan y no haya parpadeo al hidratar.
+const hoy = hoyISO()
 
 const state = computed(() => {
-  if (props.done) return { label: formatDate(props.date), class: 'text-neutral-500' }
-  if (props.date < TODAY) return { label: `Atrasado · ${formatDate(props.date)}`, class: 'text-rose-700 font-medium' }
-  if (props.date === TODAY) return { label: 'Entrega hoy', class: 'text-amber-700 font-medium' }
-  return { label: formatDate(props.date), class: 'text-neutral-600' }
+  if (!props.fecha) return { label: 'Sin fecha', class: 'text-neutral-400' }
+  if (props.cerrado) return { label: formatDate(props.fecha), class: 'text-neutral-500' }
+  if (props.fecha < hoy) return { label: `Atrasado · ${formatDate(props.fecha)}`, class: 'text-rose-700 font-medium' }
+  if (props.fecha === hoy) return { label: 'Entrega hoy', class: 'text-amber-700 font-medium' }
+  return { label: formatDate(props.fecha), class: 'text-neutral-600' }
 })
 </script>
 

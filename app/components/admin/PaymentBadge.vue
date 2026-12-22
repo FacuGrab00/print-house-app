@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const props = defineProps<{ total: number, paid: number }>()
+const props = defineProps<{ total: number, pagado: number }>()
 
 const state = computed(() => {
-  if (props.paid >= props.total) return { label: 'Pagado', icon: 'lucide:circle-check', class: 'text-emerald-700' }
-  if (props.paid > 0) return { label: 'Con seña', icon: 'lucide:circle-dashed', class: 'text-amber-700' }
+  if (props.total > 0 && props.pagado >= props.total) return { label: 'Pagado', icon: 'lucide:circle-check', class: 'text-emerald-700' }
+  if (props.pagado > 0) return { label: 'Con seña', icon: 'lucide:circle-dashed', class: 'text-amber-700' }
   return { label: 'Sin pago', icon: 'lucide:circle-alert', class: 'text-rose-700' }
 })
 </script>

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { orders } from '~/data/admin'
-
 defineEmits<{ navigate: [] }>()
 
 const route = useRoute()
@@ -13,16 +11,20 @@ async function logout() {
   await clear()
   await navigateTo('/admin/login')
 }
-const newOrders = orders.filter(order => order.status === 'nuevo').length
+// Comparte la petición con la pantalla de resumen
+const { data: resumen } = useResumen()
+const pedidosNuevos = computed(() => resumen.value?.pedidosPorEstado.nuevo ?? 0)
 
-const links = [
+const links = computed(() => [
   { label: 'Resumen', to: '/admin', icon: 'lucide:layout-dashboard' },
-  { label: 'Pedidos', to: '/admin/pedidos', icon: 'lucide:package', badge: newOrders },
+  { label: 'Pedidos', to: '/admin/pedidos', icon: 'lucide:package', badge: pedidosNuevos.value },
   { label: 'Calendario', to: '/admin/calendario', icon: 'lucide:calendar-days' },
   { label: 'Clientes', to: '/admin/clientes', icon: 'lucide:users' },
   { label: 'Productos', to: '/admin/productos', icon: 'lucide:tag' },
+  { label: 'Categorías', to: '/admin/categorias', icon: 'lucide:shapes' },
+  { label: 'Trabajos', to: '/admin/trabajos', icon: 'lucide:images' },
   { label: 'Configuración', to: '/admin/configuracion', icon: 'lucide:settings' },
-]
+])
 
 function isActive(to: string) {
   return to === '/admin' ? route.path === '/admin' : route.path.startsWith(to)

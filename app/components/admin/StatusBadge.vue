@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { getStatus, type OrderStatus } from '~/data/admin'
+import type { EstadoPedido } from '~~/server/database/schema'
+import { estiloEstado } from '~/data/panel'
 
-const props = defineProps<{ status: OrderStatus }>()
-const info = computed(() => getStatus(props.status))
+const props = defineProps<{ estado: EstadoPedido }>()
+const info = computed(() => estiloEstado(props.estado))
 </script>
 
 <template>

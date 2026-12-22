@@ -39,9 +39,11 @@ export default defineNuxtConfig({
     },
 
     public: {
-      // Prototipo: el panel se navega sin login y con datos de ejemplo, para mostrarlo.
-      // Apagar con NUXT_PUBLIC_MODO_PROTOTIPO=false cuando el panel use datos reales.
-      modoPrototipo: true,
+      // Prototipo: saltea el login para poder mostrar el panel sin usuario.
+      // Ahora que las pantallas leen de la API, con esto en true la sesión falta
+      // y los datos no cargan; se enciende con NUXT_PUBLIC_MODO_PROTOTIPO=true
+      // solo si se vuelve a maquetar sin backend.
+      modoPrototipo: false,
     },
   },
 
